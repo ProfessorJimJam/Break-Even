@@ -1,0 +1,623 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Break-Even Analysis Calculator</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      -webkit-font-smoothing: antialiased;
+      background: linear-gradient(135deg, #0f172a 0%, #1e293b 50%, #0f172a 100%);
+      min-height: 100vh;
+      padding: 40px 20px;
+      position: relative;
+      overflow-x: hidden;
+    }
+
+    /* Background decorations */
+    .bg-circle {
+      position: absolute;
+      border-radius: 50%;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .bg-circle-1 {
+      top: -200px;
+      right: -200px;
+      width: 500px;
+      height: 500px;
+      background: radial-gradient(circle, rgba(99,102,241,0.15) 0%, transparent 70%);
+    }
+
+    .bg-circle-2 {
+      bottom: -100px;
+      left: -100px;
+      width: 400px;
+      height: 400px;
+      background: radial-gradient(circle, rgba(16,185,129,0.1) 0%, transparent 70%);
+    }
+
+    .bg-circle-3 {
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: 800px;
+      height: 800px;
+      background: radial-gradient(circle, rgba(139,92,246,0.05) 0%, transparent 60%);
+    }
+
+    /* Header */
+    .header {
+      text-align: center;
+      margin-bottom: 40px;
+      position: relative;
+      z-index: 1;
+    }
+
+    .header-icon {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 64px;
+      height: 64px;
+      background: linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%);
+      border-radius: 16px;
+      margin-bottom: 16px;
+      box-shadow: 0 10px 40px rgba(99,102,241,0.4);
+    }
+
+    .header-icon svg {
+      width: 32px;
+      height: 32px;
+      color: white;
+    }
+
+    .title {
+      font-size: 36px;
+      font-weight: 800;
+      color: white;
+      margin-bottom: 8px;
+      letter-spacing: -1px;
+    }
+
+    .subtitle {
+      font-size: 16px;
+      color: #94a3b8;
+      font-weight: 500;
+    }
+
+    /* Diagram Container */
+    .diagram-container {
+      position: relative;
+      width: 100%;
+      max-width: 900px;
+      height: 680px;
+      margin: 0 auto 40px;
+      z-index: 1;
+    }
+
+    .diagram-svg {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+    }
+
+    .animated-line {
+      stroke-dasharray: 8, 4;
+      animation: drawLine 2s ease-out infinite;
+    }
+
+    @keyframes drawLine {
+      0% { stroke-dashoffset: 24; }
+      100% { stroke-dashoffset: 0; }
+    }
+
+    /* Node Cards */
+    .node-position {
+      position: absolute;
+      z-index: 10;
+    }
+
+    .node-card {
+      background: rgba(255,255,255,0.97);
+      backdrop-filter: blur(10px);
+      border-radius: 20px;
+      padding: 16px 24px;
+      text-align: center;
+      min-width: 180px;
+      position: relative;
+      box-shadow: 0 10px 40px rgba(0,0,0,0.15);
+      transition: transform 0.3s ease, box-shadow 0.3s ease;
+      overflow: hidden;
+    }
+
+    .node-card:hover {
+      transform: translateY(-4px);
+      box-shadow: 0 15px 50px rgba(0,0,0,0.2);
+    }
+
+    .node-card.highlighted {
+      min-width: 280px;
+      padding: 24px 32px;
+      box-shadow: 0 20px 60px rgba(139,92,246,0.3);
+      animation: pulse 3s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { box-shadow: 0 20px 60px rgba(139,92,246,0.3), 0 0 0 0 rgba(139,92,246,0.3); }
+      50% { box-shadow: 0 20px 60px rgba(139,92,246,0.3), 0 0 0 10px rgba(139,92,246,0); }
+    }
+
+    .node-accent {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 4px;
+      border-radius: 20px 20px 0 0;
+    }
+
+    .node-accent.indigo { background: linear-gradient(90deg, #6366f1, #818cf8); }
+    .node-accent.amber { background: linear-gradient(90deg, #f59e0b, #fbbf24); }
+    .node-accent.emerald { background: linear-gradient(90deg, #10b981, #34d399); }
+    .node-accent.red { background: linear-gradient(90deg, #ef4444, #f87171); }
+    .node-accent.purple { background: linear-gradient(90deg, #8b5cf6, #a78bfa); }
+
+    .node-tag {
+      position: absolute;
+      top: 12px;
+      right: 12px;
+      padding: 4px 10px;
+      border-radius: 20px;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+    }
+
+    .node-tag.indigo { background: rgba(99,102,241,0.15); color: #6366f1; }
+    .node-tag.amber { background: rgba(245,158,11,0.15); color: #d97706; }
+    .node-tag.emerald { background: rgba(16,185,129,0.15); color: #059669; }
+    .node-tag.red { background: rgba(239,68,68,0.15); color: #dc2626; }
+    .node-tag.purple { background: rgba(139,92,246,0.15); color: #7c3aed; }
+
+    .node-icon {
+      font-size: 28px;
+      margin-bottom: 8px;
+    }
+
+    .node-label {
+      font-size: 12px;
+      font-weight: 700;
+      color: #64748b;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      margin-bottom: 8px;
+    }
+
+    .value-main {
+      font-size: 28px;
+      font-weight: 800;
+      color: #003366;
+    }
+
+    .value-percent {
+      font-size: 24px;
+      font-weight: 800;
+      color: #dc2626;
+    }
+
+    .value-dollar {
+      font-size: 20px;
+      font-weight: 700;
+      color: #003366;
+      margin-top: 4px;
+    }
+
+    .value-small {
+      font-size: 14px;
+      font-weight: 700;
+      color: #7c3aed;
+      margin-top: 6px;
+    }
+
+    .value-breakeven {
+      font-size: 32px;
+      font-weight: 800;
+      color: #003366;
+    }
+
+    .formula-text {
+      font-size: 14px;
+      font-weight: 600;
+      color: #64748b;
+      margin-top: 4px;
+    }
+
+    /* Controls Panel */
+    .controls-panel {
+      background: rgba(255,255,255,0.05);
+      backdrop-filter: blur(20px);
+      border-radius: 24px;
+      padding: 32px;
+      max-width: 900px;
+      margin: 0 auto 24px;
+      border: 1px solid rgba(255,255,255,0.1);
+      position: relative;
+      z-index: 1;
+    }
+
+    .controls-title {
+      font-size: 18px;
+      font-weight: 700;
+      color: white;
+      margin-bottom: 24px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .controls-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 20px;
+    }
+
+    /* Input Fields */
+    .input-wrapper {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .input-label-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .input-label {
+      font-size: 14px;
+      font-weight: 700;
+      color: white;
+    }
+
+    .input-tag {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 6px;
+    }
+
+    .input-tag.indigo { background: rgba(99,102,241,0.2); color: #a5b4fc; }
+    .input-tag.amber { background: rgba(245,158,11,0.2); color: #fcd34d; }
+    .input-tag.red { background: rgba(239,68,68,0.2); color: #fca5a5; }
+    .input-tag.purple { background: rgba(139,92,246,0.2); color: #c4b5fd; }
+
+    .input-field-container {
+      display: flex;
+      align-items: center;
+      background: rgba(255,255,255,0.95);
+      border-radius: 12px;
+      padding: 12px 16px;
+      border: 2px solid rgba(0,0,0,0.1);
+      transition: all 0.2s ease;
+    }
+
+    .input-field-container:focus-within {
+      border-color: rgba(99,102,241,0.5);
+      box-shadow: 0 0 0 3px rgba(99,102,241,0.2);
+    }
+
+    .input-field {
+      flex: 1;
+      background: transparent;
+      border: none;
+      outline: none;
+      font-size: 18px;
+      font-weight: 700;
+      color: #1e293b;
+      width: 100%;
+      font-family: inherit;
+    }
+
+    /* Formula Bar */
+    .formula-bar {
+      text-align: center;
+      padding: 16px;
+      position: relative;
+      z-index: 1;
+    }
+
+    .formula-label {
+      color: #64748b;
+      font-size: 14px;
+      font-weight: 600;
+      margin-right: 12px;
+    }
+
+    .formula-code {
+      background: rgba(99,102,241,0.2);
+      color: #a5b4fc;
+      padding: 8px 16px;
+      border-radius: 8px;
+      font-size: 14px;
+      font-weight: 600;
+      font-family: 'Consolas', monospace;
+    }
+
+    /* Responsive */
+    @media (max-width: 768px) {
+      .diagram-container {
+        height: 600px;
+      }
+
+      .node-card {
+        min-width: 140px;
+        padding: 12px 16px;
+      }
+
+      .node-card.highlighted {
+        min-width: 200px;
+      }
+
+      .title {
+        font-size: 28px;
+      }
+
+      .controls-grid {
+        grid-template-columns: 1fr 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- Background decorations -->
+  <div class="bg-circle bg-circle-1"></div>
+  <div class="bg-circle bg-circle-2"></div>
+  <div class="bg-circle bg-circle-3"></div>
+
+  <!-- Header -->
+  <header class="header">
+    <div class="header-icon">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/>
+      </svg>
+    </div>
+    <h1 class="title">Break-Even Analysis</h1>
+    <p class="subtitle">Interactive Business Volume Calculator</p>
+  </header>
+
+  <!-- Flow Diagram -->
+  <div class="diagram-container">
+    <svg class="diagram-svg">
+      <defs>
+        <linearGradient id="grad1" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stop-color="#6366f1" stop-opacity="0.9"/>
+          <stop offset="100%" stop-color="#8b5cf6" stop-opacity="0.4"/>
+        </linearGradient>
+        <linearGradient id="grad2" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stop-color="#10b981" stop-opacity="0.9"/>
+          <stop offset="100%" stop-color="#34d399" stop-opacity="0.4"/>
+        </linearGradient>
+        <marker id="arrow1" markerWidth="12" markerHeight="12" refX="6" refY="6" orient="auto">
+          <path d="M 0 0 L 12 6 L 0 12 L 3 6 Z" fill="#6366f1"/>
+        </marker>
+        <marker id="arrow2" markerWidth="12" markerHeight="12" refX="6" refY="6" orient="auto">
+          <path d="M 0 0 L 12 6 L 0 12 L 3 6 Z" fill="#10b981"/>
+        </marker>
+      </defs>
+      
+      <!-- Connection Lines -->
+      <line x1="50%" y1="11%" x2="28%" y2="20%" stroke="url(#grad1)" stroke-width="3" marker-end="url(#arrow1)" class="animated-line"/>
+      <line x1="50%" y1="11%" x2="72%" y2="20%" stroke="url(#grad2)" stroke-width="3" marker-end="url(#arrow2)" class="animated-line"/>
+      <line x1="72%" y1="40%" x2="72%" y2="54%" stroke="#10b981" stroke-width="3" marker-end="url(#arrow2)" class="animated-line"/>
+      <line x1="72%" y1="68%" x2="50%" y2="78%" stroke="url(#grad2)" stroke-width="3" marker-end="url(#arrow2)" class="animated-line"/>
+    </svg>
+
+    <!-- Node A - Country Office Costs -->
+    <div class="node-position" style="top: 2%; left: 50%; transform: translateX(-50%);">
+      <div class="node-card">
+        <div class="node-accent indigo"></div>
+        <div class="node-tag indigo">A</div>
+        <div class="node-icon">💼</div>
+        <div class="node-label">Country Office Costs (A)</div>
+        <div class="value-main" id="display-a">$200.00</div>
+      </div>
+    </div>
+
+    <!-- Node B - To Projects -->
+    <div class="node-position" style="top: 20%; left: 28%; transform: translateX(-50%);">
+      <div class="node-card">
+        <div class="node-accent amber"></div>
+        <div class="node-tag amber">B</div>
+        <div class="node-icon">📊</div>
+        <div class="node-label">To Projects (B)</div>
+        <div class="value-percent" id="display-b-pct">30%</div>
+        <div class="value-dollar" id="display-b-amt">$60</div>
+        <div class="value-small" id="display-b-ratio">4.29%</div>
+      </div>
+    </div>
+
+    <!-- Node C - To PSC -->
+    <div class="node-position" style="top: 20%; left: 72%; transform: translateX(-50%);">
+      <div class="node-card">
+        <div class="node-accent emerald"></div>
+        <div class="node-tag emerald">C = 1 - B</div>
+        <div class="node-icon">🏛️</div>
+        <div class="node-label">To PSC (C = 1 - B)</div>
+        <div class="value-percent" id="display-c-pct">70%</div>
+        <div class="value-dollar" id="display-c-amt">$140</div>
+      </div>
+    </div>
+
+    <!-- Node D - Admin Fee -->
+    <div class="node-position" style="top: 56%; left: 72%; transform: translateX(-50%);">
+      <div class="node-card">
+        <div class="node-accent red"></div>
+        <div class="node-tag red">D</div>
+        <div class="node-icon">⚙️</div>
+        <div class="node-label">Admin Fee (D)</div>
+        <div class="value-percent" id="display-d">10%</div>
+      </div>
+    </div>
+
+    <!-- Node E - Break-Even -->
+    <div class="node-position" style="top: 78%; left: 50%; transform: translateX(-50%);">
+      <div class="node-card highlighted">
+        <div class="node-accent purple"></div>
+        <div class="node-tag purple">E = A*C / D</div>
+        <div class="node-icon">🎯</div>
+        <div class="node-label">Break-Even Business Volume (E)</div>
+        <div class="formula-text">E = A*C / D</div>
+        <div class="value-breakeven" id="display-e">$1400.00</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Controls Panel -->
+  <div class="controls-panel">
+    <h2 class="controls-title">
+      <span>⚡</span> Adjust Parameters
+    </h2>
+    <div class="controls-grid">
+      <!-- Input A -->
+      <div class="input-wrapper">
+        <div class="input-label-row">
+          <span class="input-label">Country Office Cost (A):</span>
+        </div>
+        <div class="input-field-container">
+          <input type="text" class="input-field" id="input-a" value="200">
+        </div>
+      </div>
+
+      <!-- Input B -->
+      <div class="input-wrapper">
+        <div class="input-label-row">
+          <span class="input-label">% to Projects (B):</span>
+        </div>
+        <div class="input-field-container">
+          <input type="text" class="input-field" id="input-b" value="0.3">
+        </div>
+      </div>
+
+      <!-- Input D -->
+      <div class="input-wrapper">
+        <div class="input-label-row">
+          <span class="input-label">Admin Fee (D):</span>
+        </div>
+        <div class="input-field-container">
+          <input type="text" class="input-field" id="input-d" value="0.1">
+        </div>
+      </div>
+
+      <!-- Input E -->
+      <div class="input-wrapper">
+        <div class="input-label-row">
+          <span class="input-label">Break-even Volume (E):</span>
+        </div>
+        <div class="input-field-container">
+          <input type="text" class="input-field" id="input-e" value="1400.00">
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Formula Bar -->
+  <div class="formula-bar">
+    <span class="formula-label">Formula:</span>
+    <code class="formula-code">E = (A × C) / D = (A × (1-B)) / D</code>
+  </div>
+
+  <script>
+    // Get DOM elements
+    const inputA = document.getElementById('input-a');
+    const inputB = document.getElementById('input-b');
+    const inputD = document.getElementById('input-d');
+    const inputE = document.getElementById('input-e');
+
+    const displayA = document.getElementById('display-a');
+    const displayBPct = document.getElementById('display-b-pct');
+    const displayBAmt = document.getElementById('display-b-amt');
+    const displayBRatio = document.getElementById('display-b-ratio');
+    const displayCPct = document.getElementById('display-c-pct');
+    const displayCAmt = document.getElementById('display-c-amt');
+    const displayD = document.getElementById('display-d');
+    const displayE = document.getElementById('display-e');
+
+    let isEditingE = false;
+
+    function calculate() {
+      const a = parseFloat(inputA.value) || 0;
+      const b = parseFloat(inputB.value) || 0;
+      const d = parseFloat(inputD.value) || 0;
+      const c = 1 - b;
+
+      const bAmt = a * b;
+      const cAmt = a * c;
+
+      // Calculate E if not being edited
+      if (!isEditingE && d !== 0) {
+        const e = cAmt / d;
+        inputE.value = e.toFixed(2);
+      }
+
+      const e = parseFloat(inputE.value) || 0;
+      const d22 = e !== 0 ? (bAmt / e) * 100 : 0;
+
+      // Update displays
+      displayA.textContent = '$' + a.toFixed(2);
+      displayBPct.textContent = (b * 100).toFixed(0) + '%';
+      displayBAmt.textContent = '$' + bAmt.toFixed(0);
+      displayBRatio.textContent = d22.toFixed(2) + '%';
+      displayCPct.textContent = (c * 100).toFixed(0) + '%';
+      displayCAmt.textContent = '$' + cAmt.toFixed(0);
+      displayD.textContent = (d * 100).toFixed(0) + '%';
+      displayE.textContent = '$' + e.toFixed(2);
+    }
+
+    function handleEChange() {
+      isEditingE = true;
+      const e = parseFloat(inputE.value) || 0;
+      const b = parseFloat(inputB.value) || 0;
+      const d = parseFloat(inputD.value) || 0;
+      const c = 1 - b;
+
+      if (e !== 0 && c !== 0) {
+        const toPSC = e * d;
+        const newA = toPSC / c;
+        inputA.value = newA.toFixed(2);
+      }
+
+      calculate();
+    }
+
+    function handleEBlur() {
+      isEditingE = false;
+    }
+
+    // Event listeners
+    inputA.addEventListener('input', calculate);
+    inputB.addEventListener('input', calculate);
+    inputD.addEventListener('input', calculate);
+    inputE.addEventListener('input', handleEChange);
+    inputE.addEventListener('blur', handleEBlur);
+
+    // Initial calculation
+    calculate();
+  </script>
+</body>
+</html>
